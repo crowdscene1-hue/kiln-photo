@@ -1,0 +1,146 @@
+{
+ "regions": {
+  "sky_high": {
+   "dE": 0.0,
+   "ref_srgb": [
+    56,
+    128,
+    211
+   ],
+   "render_srgb": [
+    56,
+    128,
+    211
+   ]
+  },
+  "sky_low": {
+   "dE": 0.0,
+   "ref_srgb": [
+    137,
+    186,
+    235
+   ],
+   "render_srgb": [
+    137,
+    186,
+    235
+   ]
+  },
+  "far_ridges": {
+   "dE": 0.0,
+   "ref_srgb": [
+    89,
+    154,
+    218
+   ],
+   "render_srgb": [
+    89,
+    154,
+    218
+   ]
+  },
+  "valley_hills": {
+   "dE": 0.0,
+   "ref_srgb": [
+    67,
+    106,
+    127
+   ],
+   "render_srgb": [
+    67,
+    106,
+    127
+   ]
+  },
+  "verge_grass": {
+   "dE": 0.0,
+   "ref_srgb": [
+    113,
+    111,
+    57
+   ],
+   "render_srgb": [
+    113,
+    111,
+    57
+   ]
+  },
+  "right_hillside": {
+   "dE": 0.0,
+   "ref_srgb": [
+    60,
+    64,
+    50
+   ],
+   "render_srgb": [
+    60,
+    64,
+    50
+   ]
+  },
+  "apron_asphalt": {
+   "dE": 0.0,
+   "ref_srgb": [
+    113,
+    106,
+    104
+   ],
+   "render_srgb": [
+    113,
+    106,
+    104
+   ]
+  },
+  "road_asphalt": {
+   "dE": 0.0,
+   "ref_srgb": [
+    121,
+    116,
+    114
+   ],
+   "render_srgb": [
+    121,
+    116,
+    114
+   ]
+  }
+ },
+ "region_dE_mean": 0.0,
+ "car_iou_full": 0.9429,
+ "car_iou_no_wing": 0.9429,
+ "car_box_ref": [
+  473,
+  357,
+  1201,
+  715
+ ],
+ "car_box_render": [
+  468,
+  358,
+  1213,
+  713
+ ],
+ "car_box_err_pct_of_height": [
+  1.4,
+  0.3,
+  3.4,
+  0.6
+ ],
+ "car_colour_dE": 4.6,
+ "ssim_quarter_res": 0.873,
+ "mean_abs_diff_srgb": 5.7,
+ "ridge_row_ref": 326,
+ "ridge_row_render": 326,
+ "road_lines": {
+  "yellow_ref_px": 9433,
+  "yellow_render_px": 9741,
+  "yellow_hit": 1.0,
+  "white_ref_px": 5917,
+  "white_render_px": 5846,
+  "white_hit": 0.988
+ },
+ "car_iou_as_supplied": 0.9346,
+ "measured_at": "Kiln Photo R3.0 (2026-11-29): photo world, the photo's own spot, High, stock look. Outside the car (25 px margin) 96.68% of pixels identical, 98.70% within 2 levels; the rest is the 3D car's own shadow and the clean plate round it.",
+ "identical_outside_car_pct": 96.68,
+ "within2_outside_car_pct": 98.7
+}

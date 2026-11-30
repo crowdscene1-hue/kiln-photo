@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Kiln Photo — the photo as a 3D world, with a real 3D car</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet instrument panel laid over a golden-hour landscape; the scene does the talking.
+   IDEA: a kiln: textures are fired on the GPU at start-up, the loader is the kiln's heat bar.
+   PICTURE: the live 3D scene fills the whole screen; panels are small smoked-glass instruments.
+   COLOUR and TYPE: smoked glass #0f1210, warm white #f4f1e8, stone #b8b4a6, meadow green #a6d86b, coral #ff8a6b for over-budget. Inter Tight + Inter, tabular figures.
+   LAYOUT: HUD top-left, settings top-right, fly bottom-right, thumb joystick bottom-left on touch, hint bottom-centre. */
+:root{color-scheme:dark;--glass:rgba(15,18,16,.66);--ink:#f4f1e8;--mute:#b8b4a6;--green:#a6d86b;--coral:#ff8a6b;--line:rgba(244,241,232,.12)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#0c0d0b;color:var(--ink);font:14px/1.4 Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+#view{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block;touch-action:none;outline:none}
+button{font:inherit;color:inherit}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:14px}
+
+#loader{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 110%,#5a2a12 0%,#24140c 38%,#0c0d0b 75%);transition:opacity .6s ease}
+#loader.done{opacity:0;pointer-events:none}
+.kiln{width:min(420px,86vw);text-align:left}
+.kiln h1{margin:0;font:700 52px/1.05 'Inter Tight',sans-serif;letter-spacing:-.02em;text-wrap:balance}
+.kiln p{margin:10px 0 26px;color:var(--mute);font-size:16px;max-width:36ch}
+.heat{height:6px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}
+#bar{height:100%;transform-origin:left;transform:scaleX(.02);background:linear-gradient(90deg,#7a2c10,#e0662a 55%,#ffd48a);transition:transform .35s ease}
+#status{margin-top:12px;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
+#status.err{color:var(--coral)}
+
+#hud{position:fixed;top:12px;left:12px;z-index:5;width:max-content;min-width:200px;padding:12px 14px 12px;font-size:13px;pointer-events:none}
+.fps{display:flex;align-items:baseline;gap:6px}
+.fps b{font:600 34px/1 'Inter Tight',sans-serif;font-variant-numeric:tabular-nums}
+.fps span{color:var(--mute)}
+.fps em{margin-left:auto;color:var(--mute);font-style:normal;font-size:12px}
+#h-graph{display:block;width:100%;height:36px;margin:8px 0 8px;border-bottom:1px solid var(--line)}
+#hud dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:0}
+#hud dt{color:var(--mute)}
+#hud dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#h-tier{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);color:var(--mute);font-size:12px}
+
+#controls{position:fixed;inset:0;z-index:6;pointer-events:none}
+.btn{pointer-events:auto;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--glass);font:600 14px 'Inter Tight',sans-serif;cursor:pointer}
+.btn:focus-visible,.seg button:focus-visible,input:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.btn[aria-pressed=true],.btn[aria-expanded=true]{background:var(--green);color:#10140c;border-color:transparent}
+#b-settings{position:absolute;top:12px;right:12px}
+#b-fly{position:absolute;right:12px;bottom:16px}
+#panel{position:absolute;top:66px;right:12px;background:rgba(15,18,16,.9);width:min(320px,calc(100vw - 24px));max-height:calc(100vh - 90px);overflow:auto;padding:14px 16px 12px;pointer-events:auto}
+#panel h2{margin:0 0 10px;font:600 16px 'Inter Tight',sans-serif}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line)}
+.row.col{flex-direction:column;align-items:stretch;gap:6px}
+.row.col span{display:flex;justify-content:space-between}
+.row>span{color:var(--mute)}
+output{color:var(--ink);font-variant-numeric:tabular-nums}
+.seg{display:flex;background:rgba(255,255,255,.06);border-radius:10px;padding:2px}
+.seg button{min-height:40px;min-width:44px;padding:0 9px;border:0;border-radius:8px;background:transparent;color:var(--mute);cursor:pointer;font-size:13px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#141512;font-weight:500}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--green)}
+input[type=range]{width:100%;height:32px;accent-color:var(--green)}
+.gpu{margin:8px 0 0;color:var(--mute);font-size:12px;overflow-wrap:anywhere}
+
+#joy{position:fixed;z-index:4;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(15,18,16,.28);opacity:0;transition:opacity .15s;pointer-events:none}
+#joy.on{opacity:1}
+#joy i{position:absolute;left:36px;top:36px;width:40px;height:40px;border-radius:50%;background:rgba(244,241,232,.8)}
+#hint{position:fixed;left:50%;bottom:22px;z-index:4;transform:translate(-50%,8px);padding:10px 14px;border-radius:12px;background:var(--glass);color:var(--ink);font-size:14px;white-space:nowrap;opacity:0;transition:opacity .5s,transform .5s;pointer-events:none}
+#hint.on{opacity:1;transform:translate(-50%,0)}
+#toast{position:fixed;left:50%;top:14px;z-index:8;transform:translate(-50%,-8px);padding:9px 14px;border-radius:12px;background:var(--glass);border:1px solid var(--line);opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#lost{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(12,13,11,.86);text-align:center;padding:24px}
+#lost[hidden],[hidden]{display:none!important}
+#b-match{position:absolute;top:12px;right:124px}
+#match{position:fixed;z-index:3;pointer-events:none}
+#match img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#match .line{position:absolute;top:0;bottom:0;left:var(--split);width:2px;margin-left:-1px;background:#f4f1e8;box-shadow:0 0 6px rgba(0,0,0,.5)}
+#match .tag{position:absolute;top:10px;padding:4px 8px;border-radius:8px;background:var(--glass);font:600 12px 'Inter Tight',sans-serif}
+#mpanel{position:fixed;left:12px;bottom:12px;z-index:6;width:min(360px,calc(100vw - 24px));padding:12px 14px;pointer-events:auto;max-height:60vh;overflow:auto}
+#mpanel h2{margin:0 0 6px;font:600 15px 'Inter Tight',sans-serif}
+#mpanel p{margin:0 0 8px;color:var(--mute);font-size:12px}
+#mpanel table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+#mpanel td{padding:3px 0;border-top:1px solid var(--line)}#mpanel td:last-child{text-align:right;white-space:nowrap}
+#mpanel input{width:100%;height:32px;accent-color:var(--green)}
+body.matching #hud{display:none}
+#credit{position:fixed;left:12px;bottom:10px;z-index:4;margin:0;max-width:60vw;color:rgba(244,241,232,.82);font-size:12px;text-shadow:0 1px 2px rgba(0,0,0,.6);pointer-events:none}
+body.photo #hud,body.photo #controls,body.photo #hint,body.photo #toast,body.photo #credit,body.photo #joy{display:none!important}
+@media (max-width:600px){
+  #hud{min-width:0;padding:10px 12px;font-size:12px}
+  #h-graph{width:150px}
+  body.panel-open #hud{display:none}
+  .fps b{font-size:28px}
+  #h-graph{height:28px}
+  #hint{white-space:normal;width:calc(100vw - 40px);text-align:center;bottom:84px}
+  #toast{top:64px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#kp-bar{position:fixed;left:12px;bottom:40px;z-index:7;max-width:min(560px,calc(100vw - 24px));padding:10px 12px;font-size:13px;color:#eef0ea}#kp-bar .kp-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}#kp-bar .kp-k{width:44px;opacity:.7}#kp-bar button,#kp-bar .kp-file{font:inherit;color:inherit;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:9px;padding:6px 10px;cursor:pointer}#kp-bar button[aria-pressed=true]{background:#d9e6c9;color:#14170f;border-color:#d9e6c9}#kp-bar .kp-fit{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;margin:4px 0 6px}#kp-bar .kp-fit label{display:flex;flex-direction:column;font-size:11px;opacity:.85}#kp-note{margin:2px 0 0;font-size:12px;opacity:.8;line-height:1.35}body.photo #kp-bar{display:none!important}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+  "@sparkjsdev/spark": "https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@2.4.0/dist/spark.module.js"
+} }
+</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="3D scene"></canvas>
+
+<div id="loader">
+  <div class="kiln">
+    <h1>Kiln Photo</h1>
+    <p>Your photo as a 3D world: painted onto the ground, road and hills it shows, or loaded as a Gaussian-splat scan, with your BMW in it as a real 3D car that you can orbit.</p>
+    <div class="heat"><div id="bar"></div></div>
+    <div id="status">Starting</div>
+  </div>
+</div>
+
+<aside id="hud" class="glass" hidden aria-live="off">
+  <div class="fps"><b id="h-fps">--</b><span>fps</span><em id="h-target">target 60</em></div>
+  <canvas id="h-graph" width="184" height="36" aria-hidden="true"></canvas>
+  <dl>
+    <dt>Frame</dt><dd id="h-frame">–</dd>
+    <dt>GPU</dt><dd id="h-gpu">–</dd>
+    <dt>Render</dt><dd id="h-res">–</dd>
+    <dt>Draws · tris</dt><dd id="h-draws">–</dd>
+    <dt>Textures</dt><dd id="h-tex">–</dd>
+  </dl>
+  <div id="h-tier">–</div>
+</aside>
+
+<div id="controls" hidden>
+  <button id="b-settings" class="btn" aria-expanded="false" aria-controls="panel">Settings</button>
+  <section id="panel" class="glass" hidden aria-label="Graphics settings">
+    <h2>Graphics</h2>
+    <div class="row"><span>Quality</span><div class="seg" data-key="tier"><button data-v="auto">Auto</button><button data-v="low">Low</button><button data-v="medium">Med</button><button data-v="high">High</button></div></div>
+    <div class="row"><span>Textures</span><div class="seg" data-key="tex"><button data-v="1024">1K</button><button data-v="2048">2K</button></div></div>
+    <div class="row"><span>Target fps</span><div class="seg" data-key="fps"><button data-v="30">30</button><button data-v="60">60</button><button data-v="120">120</button></div></div>
+    <label class="row"><span>Dynamic resolution</span><input type="checkbox" id="c-drs" checked></label>
+    <label class="row"><span>Bloom</span><input type="checkbox" id="c-bloom" checked></label>
+    <div class="row"><span>Tone mapping</span><div class="seg" data-key="tone"><button data-v="aces">ACES</button><button data-v="agx">AgX</button></div></div>
+    <label class="row col"><span>Grass density <output id="o-grass">100%</output></span><input type="range" id="r-grass" min="0" max="1.5" step="0.05" value="1"></label>
+    <label class="row col"><span>Sun height <output id="o-sun">50°</output></span><input type="range" id="r-sun" min="4" max="80" step="1" value="50"></label>
+    <p class="gpu" id="p-gpu"></p>
+  </section>
+  <button id="b-fly" class="btn" aria-pressed="false">Fly</button>
+  <button id="b-match" class="btn" aria-pressed="false">Photo match</button>
+</div>
+<div id="joy" aria-hidden="true"><i></i></div>
+<div id="hint"></div>
+<div id="toast" role="status"></div>
+<p id="credit"></p>
+<div id="match" hidden style="--split:50%"><img id="m-ref" alt="Reference photo" src="ref/reference.jpg"><div class="line"></div><span class="tag" style="left:10px">Photo</span><span class="tag" style="right:10px">Kiln render (live)</span></div>
+<section id="mpanel" class="glass" hidden aria-label="Photo match scores">
+  <h2>Photo match</h2>
+  <p>Drag to compare. Everything is Kiln’s own: generated road, hills and sky, and the 3D car in paint fitted to the photo’s car. Scores measured headless at 1672×941 on High, car in stock look.</p>
+  <input type="range" id="m-split" min="0" max="100" value="50" aria-label="Split between photo and render">
+  <table id="m-table"></table>
+</section>
+<div id="lost" hidden><p>The GPU ran out of memory. Restarting on Low quality…</p></div>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+*.b64.txt -diff linguist-generated
+*.png binary
+*.jpg binary
